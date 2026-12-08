@@ -31,13 +31,107 @@ The goal is to learn the basics of TCP/IP addressing and routing.
 
 ### Networking concepts covered
 
-- **TCP/IP addressing**: an IPv4 address is 32 bits, written as 4 octets (e.g. `192.168.10.77`). It has a network part and a host part.
-- **Subnet mask / CIDR**: the mask marks the network part with leading 1s. `255.255.255.0` is the same as `/24`. The block size is `256 - mask` (in the last non-255 octet), and the usable hosts are `block size - 2`, because the network address (first) and the broadcast address (last) cannot be assigned. Two hosts are on the same network if `IP AND mask` gives the same result for both.
-- **Special addresses**: private ranges (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) are not routed on the Internet. `127.0.0.0/8` is loopback and cannot be assigned to a device.
-- **Default gateway and routing**: when the destination is not on the local network, packets go to the next hop in the routing table. `default` (`0.0.0.0/0`) matches every destination, and the most specific route (longest prefix) wins. The next hop must be on a network you are directly connected to.
-- **Switch**: forwards frames inside one network using MAC addresses. It has no IP address, so all devices connected to it belong to the same network.
-- **Router**: connects different networks. Each interface has its own IP address in the network it is connected to, and the networks of its interfaces must not overlap. Router-to-router links often use `/30` (only 2 usable addresses).
-- **OSI model layers**: networking split into 7 layers. In this project, switches work at layer 2 (data link, MAC addresses) and routers at layer 3 (network, IP addresses).
+#### TCP/IP addressing
+
+Every network interface needs an IP address to communicate with IP.
+An IPv4 address is a 32-bit number, written in dotted decimal: 4 octets from 0 to 255 (e.g. `10.1.2.3`).
+The address has two parts:
+
+- **Network part**: identifies the network. All devices on the same network share it.
+- **Host part**: identifies one interface inside that network. It must be unique in the network.
+
+#### Subnet mask and CIDR
+
+The subnet mask says where the network part ends. It is a run of 1 bits followed by 0 bits.
+CIDR notation writes the number of 1 bits after a slash: `255.255.255.128` is `/25`.
+
+```
+IP    172.16.5.130    = 10101100.00010000.00000101.10000010
+Mask  255.255.255.128 = 11111111.11111111.11111111.10000000
+                        <------- network (25 bits) -------><host 7>
+```
+
+| CIDR | Mask | Addresses per network | Usable hosts |
+|------|------|----------------------:|-------------:|
+| /24 | 255.255.255.0 | 256 | 254 |
+| /25 | 255.255.255.128 | 128 | 126 |
+| /26 | 255.255.255.192 | 64 | 62 |
+| /27 | 255.255.255.224 | 32 | 30 |
+| /28 | 255.255.255.240 | 16 | 14 |
+| /29 | 255.255.255.248 | 8 | 6 |
+| /30 | 255.255.255.252 | 4 | 2 |
+
+In every network, two addresses are reserved:
+
+- **Network address**: all host bits set to 0. It names the network itself (used in routing tables).
+- **Broadcast address**: all host bits set to 1. It sends to every device on the network.
+
+Example with `172.16.5.130/25`:
+
+| | Address |
+|---|---|
+| Network address | 172.16.5.128 |
+| First usable host | 172.16.5.129 |
+| Last usable host | 172.16.5.254 |
+| Broadcast address | 172.16.5.255 |
+
+To get the network address, apply a bitwise AND between the IP and the mask.
+Two interfaces can talk directly only if they get the same network address with the same mask.
+
+#### Special addresses
+
+| Range | Use |
+|---|---|
+| `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` | Private addresses (RFC 1918). Used inside LANs, not routed on the Internet. |
+| `127.0.0.0/8` | Loopback: the device itself. Never assigned to a network interface. |
+| `0.0.0.0/0` | Means "any destination". Used as the default route. |
+
+#### Default gateway and routing
+
+Routing decides where a packet goes next. Each host and router keeps a **routing table**: a list of destinations and the next hop to use.
+
+```
+Destination        Next hop
+10.0.5.0/24        192.168.1.2
+10.0.0.0/8         192.168.1.3
+0.0.0.0/0          192.168.1.1   <- default route
+```
+
+- Networks the device is directly connected to are reached without a router.
+- For any other destination, the packet is sent to a **next hop**: a router that is on one of the device's own networks.
+- If several routes match, the one with the **longest prefix** wins. For `10.0.5.9`, both `10.0.5.0/24` and `10.0.0.0/8` match, so `/24` is used.
+- The **default route** (`0.0.0.0/0`, or `default`) matches everything that no other route matches. Its next hop is the **default gateway**.
+- Communication needs a route in **both directions**: the reply must also find its way back.
+
+#### Switch and router
+
+| | Switch | Router |
+|---|---|---|
+| Purpose | Connects devices of the **same network** | Connects **different networks** |
+| Forwards using | MAC addresses (frames) | IP addresses (packets) |
+| IP address | Not needed to forward traffic | One per interface |
+| OSI layer | Layer 2 | Layer 3 |
+
+- A switch learns which MAC address is behind which port, and sends each frame only to the right port.
+- A router has one interface per network. Each interface takes an address from the network it is connected to, and two interfaces cannot be in overlapping networks.
+- A link between two routers needs only 2 addresses, so `/30` is common there.
+
+#### OSI model layers
+
+The OSI model splits network communication into 7 layers. Each layer uses the service of the layer below it.
+When data is sent, each layer adds its own header (**encapsulation**). The receiver removes them in reverse order.
+
+| Layer | Name | Role | Unit of data | Examples |
+|---|---|---|---|---|
+| 7 | Application | Network services for applications | Data | HTTP, DNS, SSH |
+| 6 | Presentation | Data format, encoding, encryption | Data | TLS, UTF-8 |
+| 5 | Session | Opening, keeping and closing sessions | Data | RPC |
+| 4 | Transport | End-to-end delivery between programs (ports) | Segment / Datagram | TCP, UDP |
+| 3 | Network | Logical addressing and routing between networks | Packet | IP, ICMP, **router** |
+| 2 | Data link | Delivery between devices on the same network | Frame | Ethernet, MAC, **switch** |
+| 1 | Physical | Sending bits as signals | Bit | Cables, radio waves |
+
+The TCP/IP model, used on the real Internet, groups these into 4 layers: Application (5-7), Transport (4), Internet (3) and Link (1-2).
 
 ### References
 
