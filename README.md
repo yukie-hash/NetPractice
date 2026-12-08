@@ -146,6 +146,6 @@ The TCP/IP model, used on the real Internet, groups these into 4 layers: Applica
 AI (Claude) was used to:
 
 - translate the subject into Japanese and explain concepts I did not understand (subnet masks, block sizes, routing),
-- help review my notes and write this README.
+- write this README.
 
 All levels were solved by me, and the answers were checked in the training interface.
