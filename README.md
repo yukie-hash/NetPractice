@@ -103,6 +103,30 @@ Destination        Next hop
 - The **default route** (`0.0.0.0/0`, or `default`) matches everything that no other route matches. Its next hop is the **default gateway**.
 - Communication needs a route in **both directions**: the reply must also find its way back.
 
+##### Default gateway
+
+The default gateway is the router a host sends packets to when the destination is not on its own network.
+A host usually knows only its own network, so it needs one "exit" for everything else.
+
+```
+        192.168.1.0/24                          10.0.0.0/24
+[Host A] ------------- [Switch] ------------- (R1) ------------- [Host B]
+192.168.1.10                          192.168.1.1   10.0.0.1     10.0.0.20
+                                       (gateway of A) (gateway of B)
+```
+
+- Host A sends to `10.0.0.20`. That address is not in `192.168.1.0/24`, so A sends the packet to its default gateway `192.168.1.1` (R1).
+- R1 is directly connected to `10.0.0.0/24`, so it delivers the packet to Host B.
+- Host B replies through its own default gateway, `10.0.0.1`.
+
+Rules for a valid gateway:
+
+- It must be the address of a **router interface**, not of another host.
+- It must be in the **same network as the host's interface** (same network address with the host's mask). The host must be able to reach it directly, without another router.
+- It is the router's interface on the host's side. In the example, A's gateway is `192.168.1.1`, not `10.0.0.1`.
+
+In NetPractice, a host's routing table usually has a single route, `default` → gateway. Many failing levels come from a gateway in the wrong network, or from pointing to the router's far interface.
+
 #### Switch and router
 
 | | Switch | Router |
@@ -118,8 +142,7 @@ Destination        Next hop
 
 #### OSI model layers
 
-The OSI model splits network communication into 7 layers. Each layer uses the service of the layer below it.
-When data is sent, each layer adds its own header (**encapsulation**). The receiver removes them in reverse order.
+A conceptual model ("blueprint") that organizes how network communication works into 7 layers, each with its own role.
 
 | Layer | Name | Role | Unit of data | Examples |
 |---|---|---|---|---|
@@ -138,9 +161,6 @@ The TCP/IP model, used on the real Internet, groups these into 4 layers: Applica
 - [RFC 791 – Internet Protocol](https://www.rfc-editor.org/rfc/rfc791)
 - [RFC 1918 – Address Allocation for Private Internets](https://www.rfc-editor.org/rfc/rfc1918)
 - [RFC 4632 – Classless Inter-domain Routing (CIDR)](https://www.rfc-editor.org/rfc/rfc4632)
-- [Wikipedia – Subnetwork](https://en.wikipedia.org/wiki/Subnetwork)
-- [Wikipedia – OSI model](https://en.wikipedia.org/wiki/OSI_model)
-
 ### Use of AI
 
 AI (Claude) was used to:
