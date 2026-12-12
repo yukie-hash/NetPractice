@@ -22,7 +22,7 @@ The goal is to learn the basics of TCP/IP addressing and routing.
 2. Solve a level, then click **Get my config** to download its configuration file.
 3. Do this for all 10 levels.
 
-### Submission
+### Submission details 
 
 - The 10 exported files (`level1.json` ... `level10.json`, one per level) must be placed at the **root of the repository**.
 - During the evaluation, 3 random levels must be solved within a time limit. No external tools are allowed except a simple calculator such as `bc`.
